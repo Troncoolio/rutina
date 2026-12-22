@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Programa de hipertrofia</title>
+<style>
+@page{size:Letter;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;color:#1d1d1f;font-size:10pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:8.5in;height:11in;position:relative;overflow:hidden;padding:.55in .6in .7in;page-break-after:always;background:#fff}
+.page:last-child{page-break-after:auto}
+.foot{position:absolute;left:.6in;right:.6in;bottom:.35in;display:flex;justify-content:space-between;font-size:8pt;color:#86868b;border-top:1px solid #e5e5ea;padding-top:8px}
+/* Hero */
+.hero{margin:-.55in -.6in 0;padding:.6in .6in .45in;color:#fff;position:relative;overflow:hidden;background:#0b0b12}
+.hero:before{content:"";position:absolute;inset:0;background:
+ radial-gradient(40% 70% at 12% 20%,#ff375f 0,transparent 70%),
+ radial-gradient(45% 80% at 45% 110%,#0a84ff 0,transparent 70%),
+ radial-gradient(35% 70% at 80% 10%,#30d158 0,transparent 70%),
+ radial-gradient(40% 80% at 100% 90%,#ff9f0a 0,transparent 70%);opacity:.75;filter:blur(10px)}
+.hero>*{position:relative}
+.kicker{font-size:9pt;font-weight:600;opacity:.8;margin-bottom:6px}
+h1{font-family:"Inter Display",Inter,sans-serif;font-size:40pt;font-weight:800;letter-spacing:-.03em;line-height:1}
+.sub{font-size:12pt;opacity:.9;margin-top:10px;font-weight:500}
+.chips{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;font-size:9pt;font-weight:600;backdrop-filter:blur(8px)}
+.chip b{font-weight:800}
+h2{font-family:"Inter Display",Inter,sans-serif;font-size:16pt;font-weight:700;letter-spacing:-.02em;margin:26px 0 12px}
+/* Week */
+.week{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.wd{border-radius:14px;padding:12px 12px 14px;background:#f5f5f7;min-height:86px;display:flex;flex-direction:column;justify-content:space-between}
+.wd small{font-size:8pt;color:#6e6e73;font-weight:600}
+.wd strong{font-size:11.5pt;font-weight:700;line-height:1.15}
+.wd i{font-style:normal;font-size:8pt;font-weight:700;color:#fff;border-radius:999px;padding:2px 8px;align-self:flex-start}
+.wd.rest{background:repeating-linear-gradient(135deg,#f5f5f7 0 8px,#ececf0 8px 16px)}
+.wd.rest strong{color:#86868b}
+/* Rules */
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rule{border:1px solid #e5e5ea;border-radius:14px;padding:12px 14px;display:flex;gap:12px}
+.rule.wide{grid-column:1/-1}
+.ico{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#1d1d1f;color:#fff}
+.ico svg{width:17px;height:17px}
+.rule h3{font-size:10.5pt;font-weight:700;margin-bottom:2px}
+.rule p{font-size:9pt;color:#424245}
+/* Day */
+.day{margin-top:6px}
+.dhead{display:flex;align-items:flex-end;gap:16px;margin-bottom:10px}
+.dnum{font-family:"Inter Display",Inter;font-size:44pt;font-weight:800;line-height:.85;letter-spacing:-.04em;color:var(--c)}
+.dhead h2{margin:0;font-size:20pt}
+.dhead p{color:#6e6e73;font-size:9.5pt;margin-top:2px}
+table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #e5e5ea;border-radius:14px;overflow:hidden}
+th{background:#f5f5f7;font-size:8pt;font-weight:600;color:#6e6e73;text-align:left;padding:8px 12px}
+td{padding:8px 12px;border-top:1px solid #ececf0;font-size:9.5pt;vertical-align:middle}
+td.ex{font-weight:600;width:44%}
+td.ex span{display:inline-block;width:18px;color:var(--c);font-weight:800}
+.num{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dots{display:inline-flex;gap:3px;margin-right:6px;vertical-align:middle}
+.dots b{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.tag{display:inline-block;background:color-mix(in srgb,var(--c) 14%,#fff);color:color-mix(in srgb,var(--c) 75%,#000);border-radius:6px;padding:1px 7px;font-weight:600;font-size:8.5pt}
+.tip{margin-top:10px;border-radius:12px;padding:10px 14px;background:color-mix(in srgb,var(--c) 9%,#fff);font-size:9pt;color:#1d1d1f;display:flex;gap:10px}
+.tip b{color:color-mix(in srgb,var(--c) 75%,#000);white-space:nowrap}
+.sum{display:flex;gap:18px;margin-top:8px;font-size:8.5pt;color:#6e6e73}
+.sum b{color:#1d1d1f}
+.sep{height:12px}
+/* Tracking */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{border-radius:14px;padding:14px 16px;background:#f5f5f7}
+.card h3{font-size:11pt;margin-bottom:4px}
+.card p{font-size:9pt;color:#424245}
+.note{margin-top:12px;border-left:3px solid #1d1d1f;padding:4px 0 4px 12px;font-size:9pt;color:#424245}
+.log th,.log td{font-size:8pt;padding:6px 8px}
+.log td{height:22px}
+.log td:first-child{font-weight:600;color:#1d1d1f}
+</style></head><body>
+
+<!-- PAGE 1 -->
+<section class="page">
+ <div class="hero">
+  <div class="kicker">Programa de entrenamiento</div>
+  <h1>Hipertrofia<br>en 4 días</h1>
+  <div class="sub">Pecho · Espalda · Pierna anterior · Pierna posterior</div>
+  <div class="chips">
+   <span class="chip"><b>60–75</b> min por sesión</span>
+   <span class="chip">Nivel <b>intermedio</b></span>
+   <span class="chip">Gimnasio <b>completo</b></span>
+   <span class="chip">Objetivo <b>hipertrofia</b></span>
+  </div>
+ </div>
+
+ <h2>Distribución semanal sugerida</h2>
+ <div class="week">
+  <div class="wd"><small>Lunes</small><strong>Pecho</strong><i style="background:#ff375f">Día 1</i></div>
+  <div class="wd"><small>Martes</small><strong>Espalda</strong><i style="background:#0a84ff">Día 2</i></div>
+  <div class="wd rest"><small>Miércoles</small><strong>Descanso</strong><span></span></div>
+  <div class="wd"><small>Jueves</small><strong>Pierna anterior</strong><i style="background:#28b14c">Día 3</i></div>
+  <div class="wd"><small>Viernes</small><strong>Pierna posterior</strong><i style="background:#f08c00">Día 4</i></div>
+ </div>
+
+ <h2>Reglas de ejecución y progresión</h2>
+ <div class="rules">
+  <div class="rule"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3c2 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z"/></svg></div>
+   <div><h3>Calentamiento</h3><p>5–8 minutos generales y 2–4 series de aproximación antes del primer ejercicio pesado. Las aproximaciones no cuentan como series efectivas.</p></div></div>
+  <div class="rule"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div>
+   <div><h3>Descansos</h3><p>2–3 minutos en compuestos; 60–120 segundos en aislamientos. Descansa más si la respiración limita el rendimiento.</p></div></div>
+  <div class="rule"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 18h4V9H4zM10 18h4V5h-4zM16 18h4v-6h-4z"/></svg></div>
+   <div><h3>RIR (repeticiones en reserva)</h3><p>Termina la mayoría de las series con 1–3 repeticiones en reserva. En aislamientos seguros puedes acercarte a 0–1 RIR en la última serie.</p></div></div>
+  <div class="rule"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 19h16M7 15v-3M12 15V8M17 15V4"/></svg></div>
+   <div><h3>Volumen</h3><p>No añadas series de entrada. Evalúa el rendimiento y la recuperación durante 3–4 semanas antes de modificar el volumen.</p></div></div>
+  <div class="rule wide"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div>
+   <div><h3>Doble progresión</h3><p>Conserva la carga hasta alcanzar el extremo superior del rango en todas las series con el RIR indicado. Después aumenta el peso lo mínimo posible y vuelve al extremo inferior.</p></div></div>
+ </div>
+ <div class="foot"><span>Programa de hipertrofia · 4 días</span><span>1</span></div>
+</section>
+
+<!-- PAGE 2 -->
+<section class="page">
+ <div class="day" style="--c:#ff375f">
+  <div class="dhead"><div class="dnum">01</div><div><h2>Pecho</h2><p>Pectoral completo, con prioridad en la porción clavicular y trabajo complementario de tríceps y deltoide lateral.</p></div></div>
+  <table><tr><th>Ejercicio</th><th>Series</th><th>Reps</th><th>RIR</th><th>Descanso</th></tr>
+   <tr><td class="ex"><span>1</span>Press inclinado con mancuernas</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">6–10</td><td><span class="tag">1–2</span></td><td class="num">2–3 min</td></tr>
+   <tr><td class="ex"><span>2</span>Press plano con barra</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">6–10</td><td><span class="tag">1–2</span></td><td class="num">2–3 min</td></tr>
+   <tr><td class="ex"><span>3</span>Aperturas en polea o peck-deck</td><td class="num"><span class="dots"><b></b><b></b></span>2</td><td class="num">10–15</td><td><span class="tag">1–2</span></td><td class="num">60–90 s</td></tr>
+   <tr><td class="ex"><span>4</span>Elevación lateral en polea o mancuerna</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">12–20</td><td><span class="tag">1–2</span></td><td class="num">60–90 s</td></tr>
+   <tr><td class="ex"><span>5</span>Extensión de tríceps en polea</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">10–15</td><td><span class="tag">1–2</span></td><td class="num">60–90 s</td></tr>
+  </table>
+  <div class="sum"><span><b>14</b> series efectivas</span><span><b>5</b> ejercicios</span></div>
+  <div class="tip"><b>Indicaciones</b><span>Mantén escápulas estables en los presses y controla la fase excéntrica. Evita convertir las aperturas en otro press.</span></div>
+ </div>
+ <div class="sep"></div>
+ <div class="day" style="--c:#0a84ff">
+  <div class="dhead"><div class="dnum">02</div><div><h2>Espalda</h2><p>Dorsal y espalda alta: tirón vertical, horizontal y aislamiento de dorsal, más deltoide posterior y bíceps.</p></div></div>
+  <table><tr><th>Ejercicio</th><th>Series</th><th>Reps</th><th>RIR</th><th>Descanso</th></tr>
+   <tr><td class="ex"><span>1</span>Jalón al pecho (agarre cómodo)</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">8–12</td><td><span class="tag">1–2</span></td><td class="num">2 min</td></tr>
+   <tr><td class="ex"><span>2</span>Remo en máquina</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">8–12</td><td><span class="tag">1–2</span></td><td class="num">2 min</td></tr>
+   <tr><td class="ex"><span>3</span>Pull over en polea</td><td class="num"><span class="dots"><b></b><b></b></span>2</td><td class="num">10–15</td><td><span class="tag">1–2</span></td><td class="num">90 s</td></tr>
+   <tr><td class="ex"><span>4</span>Face pull</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">12–20</td><td><span class="tag">1–2</span></td><td class="num">60–90 s</td></tr>
+   <tr><td class="ex"><span>5</span>Curl de bíceps con barra EZ</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">8–12</td><td><span class="tag">1–2</span></td><td class="num">60–90 s</td></tr>
+  </table>
+  <div class="sum"><span><b>14</b> series efectivas</span><span><b>5</b> ejercicios</span></div>
+  <div class="tip"><b>Indicaciones</b><span>Evita impulsarte con el torso. En el pull over mantén los codos semiflexionados y lleva la barra hasta la cadera sintiendo el dorsal. En el face pull jala hacia la frente separando las manos.</span></div>
+ </div>
+ <div class="foot"><span>Programa de hipertrofia · 4 días</span><span>2</span></div>
+</section>
+
+<!-- PAGE 3 -->
+<section class="page">
+ <div class="day" style="--c:#28b14c">
+  <div class="dhead"><div class="dnum">03</div><div><h2>Pierna anterior</h2><p>Prioridad en cuádriceps; incluye trabajo de pantorrilla y abdomen.</p></div></div>
+  <table><tr><th>Ejercicio</th><th>Series</th><th>Reps</th><th>RIR</th><th>Descanso</th></tr>
+   <tr><td class="ex"><span>1</span>Sentadilla hack o sentadilla en Smith</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">6–10</td><td><span class="tag">1–2</span></td><td class="num">2–3 min</td></tr>
+   <tr><td class="ex"><span>2</span>Prensa (posición media/baja)</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">10–15</td><td><span class="tag">1–2</span></td><td class="num">2 min</td></tr>
+   <tr><td class="ex"><span>3</span>Extensión de cuádriceps</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">10–15</td><td><span class="tag">0–2</span></td><td class="num">60–90 s</td></tr>
+   <tr><td class="ex"><span>4</span>Elevación de pantorrilla de pie</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">8–12</td><td><span class="tag">1–2</span></td><td class="num">60–90 s</td></tr>
+   <tr><td class="ex"><span>5</span>Crunch en polea</td><td class="num"><span class="dots"><b></b><b></b></span>2</td><td class="num">10–15</td><td><span class="tag">1–2</span></td><td class="num">60–90 s</td></tr>
+  </table>
+  <div class="sum"><span><b>14</b> series efectivas</span><span><b>5</b> ejercicios</span></div>
+  <div class="tip"><b>Indicaciones</b><span>Usa un rango de movimiento que puedas controlar sin despegar la pelvis del respaldo. Pausa breve en la contracción de extensiones y pantorrillas.</span></div>
+ </div>
+ <div class="sep"></div>
+ <div class="day" style="--c:#f08c00">
+  <div class="dhead"><div class="dnum">04</div><div><h2>Pierna posterior</h2><p>Prioridad en isquiotibiales y glúteos; trabajo de pantorrilla sentado.</p></div></div>
+  <table><tr><th>Ejercicio</th><th>Series</th><th>Reps</th><th>RIR</th><th>Descanso</th></tr>
+   <tr><td class="ex"><span>1</span>Peso muerto rumano</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">6–10</td><td><span class="tag">1–2</span></td><td class="num">2–3 min</td></tr>
+   <tr><td class="ex"><span>2</span>Curl femoral sentado</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">8–12</td><td><span class="tag">1–2</span></td><td class="num">90–120 s</td></tr>
+   <tr><td class="ex"><span>3</span>Hip thrust</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">8–12</td><td><span class="tag">1–2</span></td><td class="num">2 min</td></tr>
+   <tr><td class="ex"><span>4</span>Desplantes</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">8 por pierna</td><td><span class="tag">1–2</span></td><td class="num">90 s</td></tr>
+   <tr><td class="ex"><span>5</span>Elevación de pantorrilla sentado</td><td class="num"><span class="dots"><b></b><b></b><b></b></span>3</td><td class="num">10–15</td><td><span class="tag">1–2</span></td><td class="num">60–90 s</td></tr>
+  </table>
+  <div class="sum"><span><b>15</b> series efectivas</span><span><b>5</b> ejercicios</span></div>
+  <div class="tip"><b>Indicaciones</b><span>En el rumano, lleva la cadera atrás y detén el descenso cuando ya no puedas mantener la columna y la pelvis estables. No busques profundidad a costa de la técnica.</span></div>
+ </div>
+ <div class="foot"><span>Programa de hipertrofia · 4 días</span><span>3</span></div>
+</section>
+
+<!-- PAGE 4 -->
+<section class="page">
+ <h2 style="margin-top:0;font-size:22pt">Seguimiento y ajustes</h2>
+ <div class="cols">
+  <div class="card"><h3>Qué registrar</h3><p>Por ejercicio: carga, repeticiones de cada serie y RIR. También el peso corporal promedio (si lo mides), energía, calidad del sueño, recuperación y cualquier molestia. Compara el mismo ejercicio bajo condiciones similares antes de cambiar la carga.</p></div>
+  <div class="card"><h3>Cuándo ajustar</h3><p>Si alcanzas el máximo del rango en todas las series con el RIR objetivo, aumenta ligeramente la carga. Si pierdes repeticiones durante varias sesiones y la recuperación es mala, mantén o reduce temporalmente la carga; no añadas volumen automáticamente.</p></div>
+ </div>
+ <div class="note"><b>Nota:</b> esta división concentra pecho y espalda en una sesión semanal cada uno. La frecuencia no determina por sí sola el crecimiento; el volumen efectivo, el esfuerzo, la progresión y la recuperación siguen siendo los factores principales. Si una sesión supera 75 minutos, prioriza los primeros ejercicios y respeta los descansos.</div>
+
+ <h2>Hoja de registro semanal</h2>
+ <table class="log">
+  <tr><th style="width:34%">Ejercicio</th><th>Serie 1<br>kg × reps</th><th>Serie 2<br>kg × reps</th><th>Serie 3<br>kg × reps</th><th style="width:9%">RIR</th></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr>
+ </table>
+ <table class="log" style="margin-top:12px">
+  <tr><th>Peso corporal</th><th>Energía (1–5)</th><th>Sueño (1–5)</th><th>Recuperación (1–5)</th><th>Molestias</th></tr>
+  <tr><td style="height:30px"></td><td></td><td></td><td></td><td></td></tr>
+ </table>
+ <div class="foot"><span>Programa de hipertrofia · 4 días</span><span>4</span></div>
+</section>
+</body></html>
