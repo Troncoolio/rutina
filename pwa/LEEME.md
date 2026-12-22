@@ -11,23 +11,15 @@ sw.js                   permite que funcione sin internet
 icons/                  íconos para la pantalla de inicio
 ```
 
-Sube los archivos tal como están y conserva la carpeta `icons`.
+## 1. Publicar en GitHub Pages (se hace una sola vez)
 
-## 1. Publicar en GitHub Pages (gratis, se hace una sola vez)
+Esta carpeta vive en el repositorio `Troncoolio/rutina`, que ya trae un workflow (`.github/workflows/pages.yml`) que la publica sola en cada cambio.
 
-1. Entra a https://github.com y crea una cuenta si no tienes.
-2. Arriba a la derecha toca **+ → New repository**.
-   - Nombre: `progreso` (o el que quieras).
-   - Visibilidad: **Public**. GitHub Pages gratis requiere repositorio público. Tus datos **no** se suben: viven solo en tu iPhone.
-   - Toca **Create repository**.
-3. En el repositorio toca **Add file → Upload files** y arrastra todo el contenido de esta carpeta: `index.html`, `manifest.webmanifest`, `sw.js` y la carpeta `icons`. Toca **Commit changes**.
-4. Ve a **Settings → Pages**.
-   - En *Source* elige **Deploy from a branch**.
-   - En *Branch* elige **main** y la carpeta **/ (root)**, y toca **Save**.
-5. Espera 1 o 2 minutos. Arriba aparecerá la dirección, algo como:
-   `https://TU-USUARIO.github.io/progreso/`
-
-Si usas la app de GitHub en el teléfono, también puedes subir los archivos desde una computadora. Es más cómodo.
+1. En GitHub abre el repositorio y ve a **Settings → Pages**.
+2. En *Build and deployment → Source* elige **GitHub Actions**.
+3. Ve a la pestaña **Actions**, abre **Publicar PWA** y toca **Run workflow** (solo la primera vez; después corre solo).
+4. Espera 1 o 2 minutos. La app queda en:
+   `https://troncoolio.github.io/rutina/`
 
 ## 2. Instalar en el iPhone
 
