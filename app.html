@@ -157,6 +157,12 @@ dialog h2{margin:0 0 14px;font:700 20px -apple-system,"SF Pro Display",Inter}
 .st small{display:block;font-size:12px;color:var(--mut);font-weight:600}
 .st b{display:block;font:800 22px/1.2 -apple-system,"SF Pro Display",Inter;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tasks{display:grid;gap:12px;margin-top:14px}
+.laps{display:none;flex-basis:100%;grid-column:2/-1}.laps.on{display:block}.laps .lh{margin:2px 0 8px;font-size:13px;color:var(--mut)}
+.lap{display:grid;grid-template-columns:28px 1fr 1fr 1fr;gap:8px;align-items:center;padding:4px 0;font-variant-numeric:tabular-nums;font-size:15px;font-weight:600}
+.lap.h{font-size:12px;color:var(--mut);font-weight:600;padding-bottom:0}.lap .n{color:var(--mut);font-weight:600}.lap input{text-align:center;min-width:0}.lap .pc{text-align:center;color:var(--mut)}
+.laps.on>.lap:not(.h)>span:not(.n){text-align:center}.lap.h>span{text-align:center}.lap.fast>span:not(.n){color:color-mix(in srgb,var(--tc) 65%,var(--ink))}
+.lfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.ltot{font-size:14px;font-weight:600}
+@media(max-width:600px){.laps{grid-column:1/-1}}
 .addx{margin-top:12px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}.addx>span{font-weight:600;color:var(--mut)}
 .tk{padding:16px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 14px;align-items:start;--tc:var(--acc)}
 .tk .ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;background:var(--tc)}
@@ -286,6 +292,10 @@ function tasksFor(p,d){const dow=pd(d).getDay(),w=Math.min(PWEEKS,Math.max(1,wee
  if(p.swim&&dow===4)t.push({k:'swim',kind:'suave',c:SWIMC,title:'Natación suave',sub:SWIMTXT.suave[w]+' · en la tarde o después de las pesas'});
  if(!t.length)t.push({k:'rec',c:RECC,title:dow===3?'Descanso y movilidad':'Descanso',sub:'Descansa o camina un rato; estira cadera, isquios y hombros'});
  return t}
+const parseT=v=>{v=String(v??'').trim().replace(/[’'"]+/g,':').replace(/:+$/,'');if(!v)return null;const m=v.match(/^(\d+)[:.,](\d{1,2})$/);if(m)return +m[1]*60+ +m[2];return /^\d+$/.test(v)?+v:NaN};
+const lapRow=(i,l={})=>`<div class="lap"><span class="n">${i}</span><input inputmode="numeric" data-l="m" value="${l.m??''}" placeholder="230" aria-label="Metros del tramo ${i}"><input inputmode="decimal" data-l="t" value="${l.secs!=null?fmtT(l.secs):''}" placeholder="1:00" aria-label="Tiempo del tramo ${i}"><span class="pc">${l.m&&l.secs?fmtT(l.secs/(l.m/1000)):''}</span></div>`;
+const lapsTable=L=>{const P=L.map(l=>l.secs/(l.m/1000)),md=(Math.min(...P)+Math.max(...P))/2;
+ return`<div class="laps on"><div class="lap h"><span></span><span>Distancia</span><span>Tiempo</span><span>Ritmo</span></div>${L.map((l,i)=>`<div class="lap${P[i]<md?' fast':''}"><span class="n">${i+1}</span><span>${l.m} m</span><span>${fmtT(l.secs)}</span><span>${fmtT(P[i])}</span></div>`).join('')}</div>`};
 const KN=k=>k==='velocidad'?'intervalos':k;
 const cardOf=pid=>data().cardio.filter(c=>c.person===pid).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 function doneMap(pid){const m={};sessOf(pid).forEach(s=>{(m[s.date]=m[s.date]||{}).lift=s});cardOf(pid).forEach(c=>{(m[c.date]=m[c.date]||{})[c.type]=c});return m}
@@ -358,13 +368,14 @@ function viewHoy(){
    body=ok?`<div class="done"><span>${Object.values(c.sets||{}).flat().length} series registradas</span><button class="btn gh" data-golog="${c.day}">Ver o editar</button></div>`:`<div class="qf"><div class="f" style="flex-basis:100%"><label>¿Qué hiciste hoy?</label><div class="kinds">${PLAN.map(d=>`<button type="button" data-kind="${d.id}" style="--kc:${d.hex}" class="${d.id===t.day?'on':''}">${d.name}</button>`).join('')}</div></div><button class="btn" data-golog="${t.day}"${fut?' disabled':''}>Registrar pesas</button></div>`}
   else if(t.k==='rec')body=ok?`<div class="done"><span>Hecho</span><button class="btn gh" data-delc="${esc(c.id)}">Deshacer</button></div>`:`<div class="qf"><button class="btn" data-cdone="rec"${fut?' disabled':''}>Marcar hecho</button></div>`;
   else if(ok&&!ed){const sw=t.k==='swim',dist=sw?(c.m?fmt(c.m,0)+' m':''):(c.km?fmt(c.km,2)+' km':''),pace=c.secs&&(sw?c.m:c.km)?fmtT(sw?c.secs/(c.m/100):c.secs/c.km)+(sw?' /100 m':' /km'):'';
-   body=`<div class="done">${dist?`<span>${dist}</span>`:'<span>Hecho</span>'}${c.secs?`<span>${fmtT(c.secs)}</span>`:''}${pace?`<span>${pace}</span>`:''}${c.kind?`<span class="opt">${esc(KN(c.kind))}</span>`:''}<button class="btn gh" data-cedit="${t.k}">Editar</button><button class="ic" data-delc="${esc(c.id)}" aria-label="Borrar registro">✕</button></div>`}
+   body=`<div class="done">${dist?`<span>${dist}</span>`:'<span>Hecho</span>'}${c.secs?`<span>${fmtT(c.secs)}</span>`:''}${pace?`<span>${pace}</span>`:''}${c.kind?`<span class="opt">${esc(KN(c.kind))}</span>`:''}<button class="btn gh" data-cedit="${t.k}">Editar</button><button class="ic" data-delc="${esc(c.id)}" aria-label="Borrar registro">✕</button></div>${c.laps&&c.laps.length?lapsTable(c.laps):''}`}
   else{const sw=t.k==='swim',kd=KN((c&&c.kind)||t.kind),ks=sw?['técnica','suave','principal']:['recuperación','intervalos','larga'],mi=c&&c.secs?Math.floor(c.secs/60):'',se=c&&c.secs?Math.round(c.secs%60):'';
    body=`<div class="qf" data-type="${t.k}">
    <div class="f"><label>${sw?'Metros':'Km'}</label><input inputmode="decimal" data-q="dist" value="${c?esc(sw?c.m??'':c.km??''):''}" placeholder="${sw?'400':'5.0'}"${fut?' disabled':''}></div>
    <div class="f"><label>Minutos</label><input inputmode="numeric" data-q="min" value="${mi}" placeholder="30"${fut?' disabled':''}></div>
    <div class="f"><label>Segundos</label><input inputmode="numeric" data-q="sec" value="${se}" placeholder="00"${fut?' disabled':''}></div>
    <div class="kinds">${ks.map(k=>`<button type="button" data-kind="${k}" class="${k===kd?'on':''}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>
+   ${sw?'':`<div class="laps${kd==='intervalos'?' on':''}"><p class="lh">Tramos como en Nike Run Club: metros y tiempo de cada uno (1:00 o 0.31). El total se calcula solo.</p><div class="lap h"><span></span><span>Metros</span><span>Tiempo</span><span>Ritmo</span></div><div class="lrows">${(c&&c.laps&&c.laps.length?c.laps:[{},{}]).map((l,i)=>lapRow(i+1,l)).join('')}</div><div class="lfoot"><button type="button" class="btn gh" data-laddl>+ Tramo</button><button type="button" class="btn gh" data-ldel>Quitar último</button><span class="ltot"></span></div></div>`}
    <button class="btn" data-cs="${t.k}"${fut?' disabled':''}>Guardar</button>${t.k==='run'||t.extra?`<button class="btn gh" data-cdone="${t.k}"${fut?' disabled':''}>Solo marcar hecho</button>`:''}</div>`}
   return`<article class="g tk${ok?' ok':''}" style="--tc:${t.c}"><span class="ico">${ico(t.k)}</span><div><h3>${t.title}${t.opt?' <span class="opt">· opcional</span>':''}</h3><p>${esc(t.sub)}</p></div><span class="ck">${ok?CHK:t.extra?`<button class="ic" data-cx="${t.k}" aria-label="Quitar">✕</button>`:''}</span>${body}</article>`};
  return`<section class="g hoy" style="--pc:${esc(p.color)}">
@@ -477,7 +488,9 @@ m.addEventListener('click',async e=>{const t=e.target;
  const hd=t.closest('[data-hd]');if(hd){hdate=hd.dataset.hd;cedit={};cadd={};render();return}
  const hn=t.closest('[data-hnav]');if(hn){const n=+hn.dataset.hnav;hdate=n?addDays(hdate,n):today();cedit={};cadd={};render();return}
  const hg=t.closest('[data-hgo]');if(hg){hdate=hg.dataset.hgo;cedit={};cadd={};ui.view='hoy';render();scrollTo({top:0});return}
- const kb=t.closest('[data-kind]');if(kb){kb.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===kb));return}
+ const kb=t.closest('[data-kind]');if(kb){kb.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===kb));const lp=kb.closest('.qf')?.querySelector('.laps');if(lp)lp.classList.toggle('on',kb.dataset.kind==='intervalos');return}
+ if(t.closest('[data-laddl]')){const r=t.closest('.laps').querySelector('.lrows');r.insertAdjacentHTML('beforeend',lapRow(r.children.length+1));r.lastElementChild.querySelector('input').focus();return}
+ if(t.closest('[data-ldel]')){const r=t.closest('.laps').querySelector('.lrows');if(r.children.length>1)r.lastElementChild.remove();lapTot(t.closest('.laps'));return}
  const gl=t.closest('[data-golog]');if(gl){if(hdate>today())return toast('Ese día aún no llega');const pk=gl.closest('.qf')?.querySelector('[data-kind].on');ui.date=hdate;ui.day=+(pk?pk.dataset.kind:gl.dataset.golog);ui.view='log';draft=null;render();scrollTo({top:0});return}
  const ca=t.closest('[data-cadd]');if(ca){cadd[ca.dataset.cadd]=true;render();return}
  const cx=t.closest('[data-cx]');if(cx){delete cadd[cx.dataset.cx];render();return}
@@ -487,8 +500,11 @@ m.addEventListener('click',async e=>{const t=e.target;
   const type=cs?cs.dataset.cs:cd.dataset.cdone,old=data().cardio.find(c=>c.person===ui.person&&c.date===hdate&&c.type===type);
   const c={id:old?old.id:uid(),person:ui.person,date:hdate,type,ts:Date.now()};
   if(cs){const f=cs.closest('.qf'),g=q=>num(f.querySelector(`[data-q="${q}"]`).value),dist=g('dist'),secs=(g('min')||0)*60+(g('sec')||0),k=f.querySelector('[data-kind].on');
-   if(dist==null||dist<=0)return toast(type==='swim'?'Anota los metros':'Anota los kilómetros');
-   if(type==='swim')c.m=Math.round(dist);else c.km=Math.round(dist*100)/100;c.secs=secs||null;c.kind=k?k.dataset.kind:null}
+   const lp=f.querySelector('.laps.on');let L=null;
+   if(lp){L=[];for(const r of lp.querySelectorAll('.lrows .lap')){const lm=num(r.querySelector('[data-l=m]').value),lt=parseT(r.querySelector('[data-l=t]').value);if(lm==null&&lt==null)continue;if(!(lm>0)||!(lt>0))return toast('Cada tramo necesita metros y tiempo');L.push({m:Math.round(lm),secs:lt})}if(!L.length)L=null}
+   if(L){c.laps=L;c.km=Math.round(L.reduce((a,l)=>a+l.m,0)/10)/100;c.secs=L.reduce((a,l)=>a+l.secs,0);c.kind='intervalos'}
+   else{if(dist==null||dist<=0)return toast(type==='swim'?'Anota los metros':'Anota los kilómetros');
+   if(type==='swim')c.m=Math.round(dist);else c.km=Math.round(dist*100)/100;c.secs=secs||null;c.kind=k?k.dataset.kind:null}}
   else{const k=cd.closest('.qf')?.querySelector('[data-kind].on');c.kind=k?k.dataset.kind:null}
   try{await putCardio(c);cedit={};cadd={};toast(type==='rec'?'Recuperación marcada':type==='swim'?'Natación guardada':'Carrera guardada');render()}catch(er){toast('No se pudo guardar')}return}
  const dc=t.closest('[data-delc]');if(dc){if(demo)return toast('Son datos de ejemplo');try{await delCardio(dc.dataset.delc);toast('Registro borrado')}catch(er){toast('No se pudo borrar')}render();return}
@@ -507,7 +523,9 @@ m.addEventListener('click',async e=>{const t=e.target;
  if(t.closest('#editp'))return openP(person());
  if(t.closest('#csv')){try{await navigator.clipboard.writeText(csv());toast('CSV copiado: pégalo en Excel o Sheets')}catch(er){toast('El navegador bloqueó el portapapeles')}return}
  if(t.closest('#dl')){try{const dl=await claude.use('downloads');await dl.save({filename:`progreso-${(person()?.name||'').replace(/\W+/g,'_')}.csv`,data:csv()})}catch(er){}return}});
-m.addEventListener('input',e=>{const t=e.target;if(!draft)return;
+function lapTot(lp){let tm=0,ts=0;lp.querySelectorAll('.lrows .lap').forEach((r,i)=>{r.querySelector('.n').textContent=i+1;const lm=num(r.querySelector('[data-l=m]').value),lt=parseT(r.querySelector('[data-l=t]').value);r.querySelector('.pc').textContent=lm>0&&lt>0?fmtT(lt/(lm/1000)):'';if(lm>0&&lt>0){tm+=lm;ts+=lt}});
+ lp.querySelector('.ltot').textContent=tm?`Total ${fmt(tm/1000,2)} km · ${fmtT(ts)} · ${fmtT(ts/(tm/1000))} /km`:''}
+m.addEventListener('input',e=>{const t=e.target;if(t.dataset.l){lapTot(t.closest('.laps'));return}if(!draft)return;
  if(t.dataset.f){const ex=t.closest('.sets').dataset.ex;draft.sets[ex][+t.dataset.i][t.dataset.f]=t.value}
  else if(t.id==='bw')draft.bw=t.value;else if(t.id==='notes')draft.notes=t.value;else return;touch()});
 m.addEventListener('change',e=>{const t=e.target;
