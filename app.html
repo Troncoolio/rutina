@@ -277,15 +277,16 @@ const SWIMTXT={principal:['Técnica: patada con tabla, respirar cada 3 brazadas 
 function tasksFor(p,d){const dow=pd(d).getDay(),w=Math.min(PWEEKS,Math.max(1,weekOf(d)))-1,t=[];
  if(LIFT[dow]){const pl=PLAN[LIFT[dow]-1];t.push({k:'lift',day:pl.id,c:pl.hex,title:pl.name,sub:'Pesas · tu rutina de hipertrofia'})}
  if(p.run){const R={1:['recuperación','Carrera de recuperación','La de tu plan en Nike Run Club, muy suave. Después de las pesas o en la tarde'],
-  2:['velocidad','Carrera de velocidad','Los intervalos de tu plan en Nike Run Club. Después de las pesas o en la tarde'],
+  2:['intervalos','Intervalos','Los intervalos de tu plan en Nike Run Club. Después de las pesas o en la tarde'],
   3:['recuperación','Carrera de recuperación','La segunda de recuperación de tu plan en NRC, a ritmo de plática'],
   6:['larga','Carrera larga','La carrera larga de tu plan en NRC, a ritmo cómodo y constante'],
-  0:['velocidad','Carrera de velocidad','Los segundos intervalos de tu plan en Nike Run Club']}[dow];
+  0:['intervalos','Intervalos','Los segundos intervalos de tu plan en Nike Run Club']}[dow];
   if(R)t.push({k:'run',kind:R[0],c:RUNC,title:R[1],sub:R[2]})}
  if(p.swim&&dow===3)t.push({k:'swim',kind:'principal',c:SWIMC,title:'Natación principal',sub:SWIMTXT.principal[w]+(p.run?' · sepárala de la carrera (una en la mañana y otra en la tarde)':'')});
  if(p.swim&&dow===4)t.push({k:'swim',kind:'suave',c:SWIMC,title:'Natación suave',sub:SWIMTXT.suave[w]+' · en la tarde o después de las pesas'});
  if(!t.length)t.push({k:'rec',c:RECC,title:dow===3?'Descanso y movilidad':'Descanso',sub:'Descansa o camina un rato; estira cadera, isquios y hombros'});
  return t}
+const KN=k=>k==='velocidad'?'intervalos':k;
 const cardOf=pid=>data().cardio.filter(c=>c.person===pid).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 function doneMap(pid){const m={};sessOf(pid).forEach(s=>{(m[s.date]=m[s.date]||{}).lift=s});cardOf(pid).forEach(c=>{(m[c.date]=m[c.date]||{})[c.type]=c});return m}
 function dayStatus(p,d,dm){const t=tasksFor(p,d).filter(x=>!x.opt),x=dm[d]||{},C=['run','swim'];let n=t.filter(k=>x[k.k]).length;
@@ -357,8 +358,8 @@ function viewHoy(){
    body=ok?`<div class="done"><span>${Object.values(c.sets||{}).flat().length} series registradas</span><button class="btn gh" data-golog="${c.day}">Ver o editar</button></div>`:`<div class="qf"><div class="f" style="flex-basis:100%"><label>¿Qué hiciste hoy?</label><div class="kinds">${PLAN.map(d=>`<button type="button" data-kind="${d.id}" style="--kc:${d.hex}" class="${d.id===t.day?'on':''}">${d.name}</button>`).join('')}</div></div><button class="btn" data-golog="${t.day}"${fut?' disabled':''}>Registrar pesas</button></div>`}
   else if(t.k==='rec')body=ok?`<div class="done"><span>Hecho</span><button class="btn gh" data-delc="${esc(c.id)}">Deshacer</button></div>`:`<div class="qf"><button class="btn" data-cdone="rec"${fut?' disabled':''}>Marcar hecho</button></div>`;
   else if(ok&&!ed){const sw=t.k==='swim',dist=sw?(c.m?fmt(c.m,0)+' m':''):(c.km?fmt(c.km,2)+' km':''),pace=c.secs&&(sw?c.m:c.km)?fmtT(sw?c.secs/(c.m/100):c.secs/c.km)+(sw?' /100 m':' /km'):'';
-   body=`<div class="done">${dist?`<span>${dist}</span>`:'<span>Hecho</span>'}${c.secs?`<span>${fmtT(c.secs)}</span>`:''}${pace?`<span>${pace}</span>`:''}${c.kind?`<span class="opt">${esc(c.kind)}</span>`:''}<button class="btn gh" data-cedit="${t.k}">Editar</button><button class="ic" data-delc="${esc(c.id)}" aria-label="Borrar registro">✕</button></div>`}
-  else{const sw=t.k==='swim',kd=(c&&c.kind)||t.kind,ks=sw?['técnica','suave','principal']:['recuperación','velocidad','larga'],mi=c&&c.secs?Math.floor(c.secs/60):'',se=c&&c.secs?Math.round(c.secs%60):'';
+   body=`<div class="done">${dist?`<span>${dist}</span>`:'<span>Hecho</span>'}${c.secs?`<span>${fmtT(c.secs)}</span>`:''}${pace?`<span>${pace}</span>`:''}${c.kind?`<span class="opt">${esc(KN(c.kind))}</span>`:''}<button class="btn gh" data-cedit="${t.k}">Editar</button><button class="ic" data-delc="${esc(c.id)}" aria-label="Borrar registro">✕</button></div>`}
+  else{const sw=t.k==='swim',kd=KN((c&&c.kind)||t.kind),ks=sw?['técnica','suave','principal']:['recuperación','intervalos','larga'],mi=c&&c.secs?Math.floor(c.secs/60):'',se=c&&c.secs?Math.round(c.secs%60):'';
    body=`<div class="qf" data-type="${t.k}">
    <div class="f"><label>${sw?'Metros':'Km'}</label><input inputmode="decimal" data-q="dist" value="${c?esc(sw?c.m??'':c.km??''):''}" placeholder="${sw?'400':'5.0'}"${fut?' disabled':''}></div>
    <div class="f"><label>Minutos</label><input inputmode="numeric" data-q="min" value="${mi}" placeholder="30"${fut?' disabled':''}></div>
@@ -416,7 +417,7 @@ function progCardio(p){const C=cardOf(p.id);if(!p.run&&!p.swim&&!C.some(c=>c.typ
 
 function histC(c){const dd=pd(c.date),sw=c.type==='swim',dist=sw?(c.m?fmt(c.m,0)+' m':''):(c.km?fmt(c.km,2)+' km':''),pace=c.secs&&(sw?c.m:c.km)?fmtT(sw?c.secs/(c.m/100):c.secs/c.km)+(sw?' /100 m':' /km'):'';
  return`<div class="g hs"><div class="dt"><b>${dd.getDate()}</b><small>${MES[dd.getMonth()]} ${String(dd.getFullYear()).slice(2)}</small></div>
- <div><div class="tt"><span class="dot" style="background:${sw?SWIMC:RUNC}"></span>${sw?'Natación':'Carrera'}${c.kind?' · '+esc(c.kind):''}</div><div class="ln">${[dist,c.secs?fmtT(c.secs):'',pace].filter(Boolean).join(' · ')||'Marcada como hecha'}</div></div>
+ <div><div class="tt"><span class="dot" style="background:${sw?SWIMC:RUNC}"></span>${sw?'Natación':'Carrera'}${c.kind?' · '+esc(KN(c.kind)):''}</div><div class="ln">${[dist,c.secs?fmtT(c.secs):'',pace].filter(Boolean).join(' · ')||'Marcada como hecha'}</div></div>
  <div class="ac"><button class="ic" data-hgo="${esc(c.date)}">Ver</button><button class="ic" data-delc="${esc(c.id)}" aria-label="Eliminar registro">✕</button></div></div>`}
 function viewHist(){
  if(!ui.person)return'<div class="g empty">Agrega una persona primero.</div>';
@@ -488,7 +489,7 @@ m.addEventListener('click',async e=>{const t=e.target;
   if(cs){const f=cs.closest('.qf'),g=q=>num(f.querySelector(`[data-q="${q}"]`).value),dist=g('dist'),secs=(g('min')||0)*60+(g('sec')||0),k=f.querySelector('[data-kind].on');
    if(dist==null||dist<=0)return toast(type==='swim'?'Anota los metros':'Anota los kilómetros');
    if(type==='swim')c.m=Math.round(dist);else c.km=Math.round(dist*100)/100;c.secs=secs||null;c.kind=k?k.dataset.kind:null}
-  else c.kind=type==='run'?(tasksFor(person(),hdate).find(x=>x.k==='run')?.kind||null):null;
+  else{const k=cd.closest('.qf')?.querySelector('[data-kind].on');c.kind=k?k.dataset.kind:null}
   try{await putCardio(c);cedit={};cadd={};toast(type==='rec'?'Recuperación marcada':type==='swim'?'Natación guardada':'Carrera guardada');render()}catch(er){toast('No se pudo guardar')}return}
  const dc=t.closest('[data-delc]');if(dc){if(demo)return toast('Son datos de ejemplo');try{await delCardio(dc.dataset.delc);toast('Registro borrado')}catch(er){toast('No se pudo borrar')}render();return}
  const rb=t.closest('[data-rest]');if(rb){startRest(rb.dataset.rest);return}
