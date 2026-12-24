@@ -164,6 +164,7 @@ dialog h2{margin:0 0 14px;font:700 20px -apple-system,"SF Pro Display",Inter}
 .st small{display:block;font-size:12px;color:var(--mut);font-weight:600}
 .st b{display:block;font:800 22px/1.2 -apple-system,"SF Pro Display",Inter;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tasks{display:grid;gap:12px;margin-top:14px}
+.addx{margin-top:12px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}.addx>span{font-weight:600;color:var(--mut)}
 .tk{padding:16px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 14px;align-items:start;--tc:var(--acc)}
 .tk .ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;background:var(--tc)}
 .tk h3{margin:0;font-size:17px;line-height:1.3}
@@ -297,7 +298,9 @@ function tasksFor(p,d){const dow=pd(d).getDay(),w=Math.min(PWEEKS,Math.max(1,wee
  return t}
 const cardOf=pid=>data().cardio.filter(c=>c.person===pid).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 function doneMap(pid){const m={};sessOf(pid).forEach(s=>{(m[s.date]=m[s.date]||{}).lift=s});cardOf(pid).forEach(c=>{(m[c.date]=m[c.date]||{})[c.type]=c});return m}
-function dayStatus(p,d,dm){const t=tasksFor(p,d).filter(x=>!x.opt),x=dm[d]||{},n=t.filter(k=>x[k.k]).length;return n===0?'none':n>=t.length?'full':'part'}
+function dayStatus(p,d,dm){const t=tasksFor(p,d).filter(x=>!x.opt),x=dm[d]||{},C=['run','swim'];let n=t.filter(k=>x[k.k]).length;
+ const miss=t.filter(k=>C.includes(k.k)&&!x[k.k]).length,swap=C.filter(c=>x[c]&&!t.some(k=>k.k===c)).length;n+=Math.min(miss,swap);
+ return n===0?'none':n>=t.length?'full':'part'}
 
 /* ---------- render ---------- */
 function renderPills(){const P=data().people.slice().sort((a,b)=>(a.name>b.name)-(a.name<b.name));
@@ -343,7 +346,7 @@ function viewLog(){
  <div class="g save"><span class="dn" id="dnote"${DR[dkey(ui.person,ui.date,ui.day)]?'':' hidden'}>Borrador guardado · puedes cambiar de persona sin perderlo</span><textarea id="notes" placeholder="Notas: molestias, técnica, sensaciones…">${esc(draft.notes)}</textarea><button class="btn" id="saveS">${draft.existing?'Actualizar sesión':'Guardar sesión'}</button></div>`}
 const lastBw=()=>{const s=sessOf(ui.person).filter(s=>s.bw);return s.length?s[s.length-1].bw:null};
 
-let hdate=today(),cedit={};
+let hdate=today(),cedit={},cadd={};
 function viewHoy(){
  if(!ui.person)return'<div class="g empty">Agrega una persona para ver su plan.</div>';
  const p=person(),dm=doneMap(p.id),td=today(),w=weekOf(hdate),wk=Math.min(PWEEKS,Math.max(1,w));
@@ -355,9 +358,12 @@ function viewHoy(){
  const inPlan=c=>c.date>=PSTART&&c.date<addDays(PSTART,PWEEKS*7);
  const C=cardOf(p.id).filter(inPlan),km=C.filter(c=>c.type==='run').reduce((a,c)=>a+(c.km||0),0),mt=C.filter(c=>c.type==='swim').reduce((a,c)=>a+(c.m||0),0);
  let full=0,due=0;for(let i=0;i<PWEEKS*7;i++){const d=addDays(PSTART,i);if(d>td)break;due++;if(dayStatus(p,d,dm)==='full')full++}
- const T=tasksFor(p,hdate),x=dm[hdate]||{},fut=hdate>td;
+ const T=tasksFor(p,hdate),x=dm[hdate]||{},fut=hdate>td,has=k=>T.some(t=>t.k===k);
+ const EXN={lift:['Pesas extra','Elige la rutina que hiciste',PLAN[0].hex],run:['Carrera extra','Fuera del plan de hoy · cuenta como tu cardio',RUNC],swim:['Natación extra','Fuera del plan de hoy · cuenta como tu cardio',SWIMC]};
+ const EX=['lift','run','swim'].filter(k=>!has(k)&&(x[k]||cadd[k])).map(k=>({k,extra:true,day:k==='lift'?(x.lift?x.lift.day:1):undefined,c:EXN[k][2],title:EXN[k][0],sub:EXN[k][1]}));
+ const ADD=['run','swim','lift'].filter(k=>!has(k)&&!EX.some(e=>e.k===k));
  const card=t=>{const c=x[t.k],ok=!!c,ed=cedit[t.k];let body='';
-  if(t.k==='lift'){if(ok){const pl=PLAN[c.day-1]||PLAN[t.day-1];t={...t,title:pl.name,c:pl.hex,sub:c.day===t.day?t.sub:`Pesas · hiciste ${pl.name} en lugar de ${PLAN[t.day-1].name}`}}
+  if(t.k==='lift'){if(ok){const pl=PLAN[c.day-1]||PLAN[t.day-1];t={...t,title:pl.name,c:pl.hex,sub:t.extra?'Pesas extra · fuera del plan de hoy':c.day===t.day?t.sub:`Pesas · hiciste ${pl.name} en lugar de ${PLAN[t.day-1].name}`}}
    body=ok?`<div class="done"><span>${Object.values(c.sets||{}).flat().length} series registradas</span><button class="btn gh" data-golog="${c.day}">Ver o editar</button></div>`:`<div class="qf"><div class="f" style="flex-basis:100%"><label>¿Qué hiciste hoy?</label><div class="kinds">${PLAN.map(d=>`<button type="button" data-kind="${d.id}" style="--kc:${d.hex}" class="${d.id===t.day?'on':''}">${d.name}</button>`).join('')}</div></div><button class="btn" data-golog="${t.day}"${fut?' disabled':''}>Registrar pesas</button></div>`}
   else if(t.k==='rec')body=ok?`<div class="done"><span>Hecho</span><button class="btn gh" data-delc="${esc(c.id)}">Deshacer</button></div>`:`<div class="qf"><button class="btn" data-cdone="rec"${fut?' disabled':''}>Marcar hecho</button></div>`;
   else if(ok&&!ed){const sw=t.k==='swim',dist=sw?(c.m?fmt(c.m,0)+' m':''):(c.km?fmt(c.km,2)+' km':''),pace=c.secs&&(sw?c.m:c.km)?fmtT(sw?c.secs/(c.m/100):c.secs/c.km)+(sw?' /100 m':' /km'):'';
@@ -368,8 +374,8 @@ function viewHoy(){
    <div class="f"><label>Minutos</label><input inputmode="numeric" data-q="min" value="${mi}" placeholder="30"${fut?' disabled':''}></div>
    <div class="f"><label>Segundos</label><input inputmode="numeric" data-q="sec" value="${se}" placeholder="00"${fut?' disabled':''}></div>
    <div class="kinds">${ks.map(k=>`<button type="button" data-kind="${k}" class="${k===kd?'on':''}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>
-   <button class="btn" data-cs="${t.k}"${fut?' disabled':''}>Guardar</button>${t.k==='run'?`<button class="btn gh" data-cdone="run"${fut?' disabled':''}>Solo marcar hecho</button>`:''}</div>`}
-  return`<article class="g tk${ok?' ok':''}" style="--tc:${t.c}"><span class="ico">${ico(t.k)}</span><div><h3>${t.title}${t.opt?' <span class="opt">· opcional</span>':''}</h3><p>${esc(t.sub)}</p></div><span class="ck">${ok?CHK:''}</span>${body}</article>`};
+   <button class="btn" data-cs="${t.k}"${fut?' disabled':''}>Guardar</button>${t.k==='run'||t.extra?`<button class="btn gh" data-cdone="${t.k}"${fut?' disabled':''}>Solo marcar hecho</button>`:''}</div>`}
+  return`<article class="g tk${ok?' ok':''}" style="--tc:${t.c}"><span class="ico">${ico(t.k)}</span><div><h3>${t.title}${t.opt?' <span class="opt">· opcional</span>':''}</h3><p>${esc(t.sub)}</p></div><span class="ck">${ok?CHK:t.extra?`<button class="ic" data-cx="${t.k}" aria-label="Quitar">✕</button>`:''}</span>${body}</article>`};
  return`<section class="g hoy" style="--pc:${esc(p.color)}">
  <div class="wkh"><div><h2>${head}</h2><p>${dows[dd.getDay()][0].toUpperCase()+dows[dd.getDay()].slice(1)} ${fdate(hdate)}${hdate===td?' · hoy':''}</p></div>
  <div class="nav"><button class="ic" data-hnav="-1" aria-label="Día anterior">‹</button><button class="btn gh" data-hnav="0">Hoy</button><button class="ic" data-hnav="1" aria-label="Día siguiente">›</button></div></div>
@@ -379,7 +385,8 @@ function viewHoy(){
  ${p.run?`<div class="st"><small>Carrera en el plan</small><b>${fmt(km,1)} km</b></div>`:''}${p.swim?`<div class="st"><small>Natación en el plan</small><b>${fmt(mt,0)} m</b></div>`:''}</div>
  </section>
  ${wk===4&&T.some(t=>t.k==='lift')?'<div class="g lite4" style="margin-top:14px">Semana ligera: en pesas usa RIR 2–3 y no busques récords.</div>':''}
- <div class="tasks">${T.map(card).join('')}</div>
+ <div class="tasks">${T.map(card).join('')}${EX.map(card).join('')}</div>
+ ${ADD.length&&!fut?`<div class="g addx"><span>¿Hiciste algo distinto hoy?</span><div class="kinds">${ADD.map(k=>`<button type="button" data-cadd="${k}">+ ${k==='run'?'Corrí':k==='swim'?'Nadé':'Pesas'}</button>`).join('')}</div></div>`:''}
  ${!p.run&&!p.swim?'<p class="stat" style="text-align:left">¿Esta persona también corre o nada? Actívalo en Historial → Editar persona.</p>':''}`}
 
 function viewProg(){
@@ -476,11 +483,13 @@ $('#ppl').onclick=e=>{if(e.target.closest('#addp'))return openP();const b=e.targ
 const m=$('#main');
 m.addEventListener('click',async e=>{const t=e.target;
  if(t.closest('#start'))return openP();
- const hd=t.closest('[data-hd]');if(hd){hdate=hd.dataset.hd;cedit={};render();return}
- const hn=t.closest('[data-hnav]');if(hn){const n=+hn.dataset.hnav;hdate=n?addDays(hdate,n):today();cedit={};render();return}
- const hg=t.closest('[data-hgo]');if(hg){hdate=hg.dataset.hgo;cedit={};ui.view='hoy';render();scrollTo({top:0});return}
+ const hd=t.closest('[data-hd]');if(hd){hdate=hd.dataset.hd;cedit={};cadd={};render();return}
+ const hn=t.closest('[data-hnav]');if(hn){const n=+hn.dataset.hnav;hdate=n?addDays(hdate,n):today();cedit={};cadd={};render();return}
+ const hg=t.closest('[data-hgo]');if(hg){hdate=hg.dataset.hgo;cedit={};cadd={};ui.view='hoy';render();scrollTo({top:0});return}
  const kb=t.closest('[data-kind]');if(kb){kb.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===kb));return}
  const gl=t.closest('[data-golog]');if(gl){if(hdate>today())return toast('Ese día aún no llega');const pk=gl.closest('.qf')?.querySelector('[data-kind].on');ui.date=hdate;ui.day=+(pk?pk.dataset.kind:gl.dataset.golog);ui.view='log';draft=null;render();scrollTo({top:0});return}
+ const ca=t.closest('[data-cadd]');if(ca){cadd[ca.dataset.cadd]=true;render();return}
+ const cx=t.closest('[data-cx]');if(cx){delete cadd[cx.dataset.cx];render();return}
  const ce=t.closest('[data-cedit]');if(ce){cedit[ce.dataset.cedit]=true;render();return}
  const cs=t.closest('[data-cs]'),cd=t.closest('[data-cdone]');
  if(cs||cd){if(demo){toast('Crea tu perfil para guardar');return openP()}
@@ -490,7 +499,7 @@ m.addEventListener('click',async e=>{const t=e.target;
    if(dist==null||dist<=0)return toast(type==='swim'?'Anota los metros':'Anota los kilómetros');
    if(type==='swim')c.m=Math.round(dist);else c.km=Math.round(dist*100)/100;c.secs=secs||null;c.kind=k?k.dataset.kind:null}
   else c.kind=type==='run'?(tasksFor(person(),hdate).find(x=>x.k==='run')?.kind||null):null;
-  try{await putCardio(c);cedit={};toast(type==='rec'?'Recuperación marcada':type==='swim'?'Natación guardada':'Carrera guardada');render()}catch(er){toast('No se pudo guardar')}return}
+  try{await putCardio(c);cedit={};cadd={};toast(type==='rec'?'Recuperación marcada':type==='swim'?'Natación guardada':'Carrera guardada');render()}catch(er){toast('No se pudo guardar')}return}
  const dc=t.closest('[data-delc]');if(dc){if(demo)return toast('Son datos de ejemplo');try{await delCardio(dc.dataset.delc);toast('Registro borrado')}catch(er){toast('No se pudo borrar')}render();return}
  const rb=t.closest('[data-rest]');if(rb){startRest(rb.dataset.rest);return}
  const d=t.closest('[data-d]');if(d){ui.day=+d.dataset.d;render();return}
