@@ -292,8 +292,10 @@ function tasksFor(p,d){const dow=pd(d).getDay(),w=Math.min(PWEEKS,Math.max(1,wee
  if(p.swim&&dow===4)t.push({k:'swim',kind:'suave',c:SWIMC,title:'Natación suave',sub:SWIMTXT.suave[w]+' · en la tarde o después de las pesas'});
  if(!t.length)t.push({k:'rec',c:RECC,title:dow===3?'Descanso y movilidad':'Descanso',sub:'Descansa o camina un rato; estira cadera, isquios y hombros'});
  return t}
-const parseT=v=>{v=String(v??'').trim().replace(/[’'"]+/g,':').replace(/:+$/,'');if(!v)return null;const m=v.match(/^(\d+)[:.,](\d{1,2})$/);if(m)return +m[1]*60+ +m[2];return /^\d+$/.test(v)?+v:NaN};
-const lapRow=(i,l={})=>`<div class="lap"><span class="n">${i}</span><input inputmode="numeric" data-l="m" value="${l.m??''}" placeholder="230" aria-label="Metros del tramo ${i}"><input inputmode="decimal" data-l="t" value="${l.secs!=null?fmtT(l.secs):''}" placeholder="1:00" aria-label="Tiempo del tramo ${i}"><span class="pc">${l.m&&l.secs?fmtT(l.secs/(l.m/1000)):''}</span></div>`;
+const parseT=v=>{v=String(v??'').trim();if(!v)return null;const m=v.match(/^(?:(\d+):)?(\d+):(\d{2})$/);if(!m)return NaN;const se=+m[3],mi=+m[2];if(se>59||(m[1]&&mi>59))return NaN;return (+(m[1]||0))*3600+mi*60+se};
+// typing only digits writes the colon: 5 0 9 -> 5:09, 1 3 2 6 -> 13:26, 1 0 1 5 0 -> 1:01:50
+const tmask=v=>{const d=String(v).replace(/\D/g,'').replace(/^0+(?=\d{3})/,'').slice(0,6);if(d.length<3)return d;const ss=d.slice(-2),rest=d.slice(0,-2);return rest.length>2?rest.slice(0,-2)+':'+rest.slice(-2)+':'+ss:rest+':'+ss};
+const lapRow=(i,l={})=>`<div class="lap"><span class="n">${i}</span><input inputmode="numeric" data-l="m" value="${l.m??''}" placeholder="230" aria-label="Metros del tramo ${i}"><input inputmode="numeric" data-l="t" data-tm value="${l.secs!=null?fmtT(l.secs):''}" placeholder="1:00" aria-label="Tiempo del tramo ${i}"><span class="pc">${l.m&&l.secs?fmtT(l.secs/(l.m/1000)):''}</span></div>`;
 const lapsTable=L=>{const P=L.map(l=>l.secs/(l.m/1000)),md=(Math.min(...P)+Math.max(...P))/2;
  return`<div class="laps on"><div class="lap h"><span></span><span>Distancia</span><span>Tiempo</span><span>Ritmo</span></div>${L.map((l,i)=>`<div class="lap${P[i]<md?' fast':''}"><span class="n">${i+1}</span><span>${l.m} m</span><span>${fmtT(l.secs)}</span><span>${fmtT(P[i])}</span></div>`).join('')}</div>`};
 const KN=k=>k==='velocidad'?'intervalos':k;
@@ -372,10 +374,9 @@ function viewHoy(){
   else{const sw=t.k==='swim',kd=KN((c&&c.kind)||t.kind),ks=sw?['técnica','suave','principal']:['recuperación','intervalos','larga'],mi=c&&c.secs?Math.floor(c.secs/60):'',se=c&&c.secs?Math.round(c.secs%60):'';
    body=`<div class="qf" data-type="${t.k}">
    <div class="f"><label>${sw?'Metros':'Km'}</label><input inputmode="decimal" data-q="dist" value="${c?esc(sw?c.m??'':c.km??''):''}" placeholder="${sw?'400':'5.0'}"${fut?' disabled':''}></div>
-   <div class="f"><label>Minutos</label><input inputmode="numeric" data-q="min" value="${mi}" placeholder="30"${fut?' disabled':''}></div>
-   <div class="f"><label>Segundos</label><input inputmode="numeric" data-q="sec" value="${se}" placeholder="00"${fut?' disabled':''}></div>
+   <div class="f"><label>Tiempo</label><input inputmode="numeric" data-q="time" data-tm value="${c&&c.secs?fmtT(c.secs):''}" placeholder="30:00"${fut?' disabled':''}></div>
    <div class="kinds">${ks.map(k=>`<button type="button" data-kind="${k}" class="${k===kd?'on':''}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>
-   ${sw?'':`<div class="laps${kd==='intervalos'?' on':''}"><p class="lh">Tramos como en Nike Run Club: metros y tiempo de cada uno (1:00 o 0.31). El total se calcula solo.</p><div class="lap h"><span></span><span>Metros</span><span>Tiempo</span><span>Ritmo</span></div><div class="lrows">${(c&&c.laps&&c.laps.length?c.laps:[{},{}]).map((l,i)=>lapRow(i+1,l)).join('')}</div><div class="lfoot"><button type="button" class="btn gh" data-laddl>+ Tramo</button><button type="button" class="btn gh" data-ldel>Quitar último</button><span class="ltot"></span></div></div>`}
+   ${sw?'':`<div class="laps${kd==='intervalos'?' on':''}"><p class="lh">Tramos como en Nike Run Club: metros y tiempo de cada uno. Escribe solo los números: 1 0 0 queda 1:00. El total se calcula solo.</p><div class="lap h"><span></span><span>Metros</span><span>Tiempo</span><span>Ritmo</span></div><div class="lrows">${(c&&c.laps&&c.laps.length?c.laps:[{},{}]).map((l,i)=>lapRow(i+1,l)).join('')}</div><div class="lfoot"><button type="button" class="btn gh" data-laddl>+ Tramo</button><button type="button" class="btn gh" data-ldel>Quitar último</button><span class="ltot"></span></div></div>`}
    <button class="btn" data-cs="${t.k}"${fut?' disabled':''}>Guardar</button>${t.k==='run'||t.extra?`<button class="btn gh" data-cdone="${t.k}"${fut?' disabled':''}>Solo marcar hecho</button>`:''}</div>`}
   return`<article class="g tk${ok?' ok':''}" style="--tc:${t.c}"><span class="ico">${ico(t.k)}</span><div><h3>${t.title}${t.opt?' <span class="opt">· opcional</span>':''}</h3><p>${esc(t.sub)}</p></div><span class="ck">${ok?CHK:t.extra?`<button class="ic" data-cx="${t.k}" aria-label="Quitar">✕</button>`:''}</span>${body}</article>`};
  return`<section class="g hoy" style="--pc:${esc(p.color)}">
@@ -499,11 +500,11 @@ m.addEventListener('click',async e=>{const t=e.target;
  if(cs||cd){if(demo){toast('Crea tu perfil para guardar');return openP()}
   const type=cs?cs.dataset.cs:cd.dataset.cdone,old=data().cardio.find(c=>c.person===ui.person&&c.date===hdate&&c.type===type);
   const c={id:old?old.id:uid(),person:ui.person,date:hdate,type,ts:Date.now()};
-  if(cs){const f=cs.closest('.qf'),g=q=>num(f.querySelector(`[data-q="${q}"]`).value),dist=g('dist'),secs=(g('min')||0)*60+(g('sec')||0),k=f.querySelector('[data-kind].on');
+  if(cs){const f=cs.closest('.qf'),g=q=>num(f.querySelector(`[data-q="${q}"]`).value),dist=g('dist'),secs=parseT(f.querySelector('[data-q=time]').value),k=f.querySelector('[data-kind].on');
    const lp=f.querySelector('.laps.on');let L=null;
-   if(lp){L=[];for(const r of lp.querySelectorAll('.lrows .lap')){const lm=num(r.querySelector('[data-l=m]').value),lt=parseT(r.querySelector('[data-l=t]').value);if(lm==null&&lt==null)continue;if(!(lm>0)||!(lt>0))return toast('Cada tramo necesita metros y tiempo');L.push({m:Math.round(lm),secs:lt})}if(!L.length)L=null}
+   if(lp){L=[];for(const r of lp.querySelectorAll('.lrows .lap')){const lm=num(r.querySelector('[data-l=m]').value),lt=parseT(r.querySelector('[data-l=t]').value);if(lm==null&&lt==null)continue;if(!(lm>0)||!(lt>0))return toast(Number.isNaN(lt)?'Tiempo del tramo '+(L.length+1)+' como minutos:segundos, por ejemplo 1:00':'Cada tramo necesita metros y tiempo');L.push({m:Math.round(lm),secs:lt})}if(!L.length)L=null}
    if(L){c.laps=L;c.km=Math.round(L.reduce((a,l)=>a+l.m,0)/10)/100;c.secs=L.reduce((a,l)=>a+l.secs,0);c.kind='intervalos'}
-   else{if(dist==null||dist<=0)return toast(type==='swim'?'Anota los metros':'Anota los kilómetros');
+   else{if(dist==null||dist<=0)return toast(type==='swim'?'Anota los metros':'Anota los kilómetros');if(Number.isNaN(secs))return toast('Tiempo como minutos:segundos, por ejemplo 5:09');
    if(type==='swim')c.m=Math.round(dist);else c.km=Math.round(dist*100)/100;c.secs=secs||null;c.kind=k?k.dataset.kind:null}}
   else{const k=cd.closest('.qf')?.querySelector('[data-kind].on');c.kind=k?k.dataset.kind:null}
   try{await putCardio(c);cedit={};cadd={};toast(type==='rec'?'Recuperación marcada':type==='swim'?'Natación guardada':'Carrera guardada');render()}catch(er){toast('No se pudo guardar')}return}
@@ -525,7 +526,7 @@ m.addEventListener('click',async e=>{const t=e.target;
  if(t.closest('#dl')){try{const dl=await claude.use('downloads');await dl.save({filename:`progreso-${(person()?.name||'').replace(/\W+/g,'_')}.csv`,data:csv()})}catch(er){}return}});
 function lapTot(lp){let tm=0,ts=0;lp.querySelectorAll('.lrows .lap').forEach((r,i)=>{r.querySelector('.n').textContent=i+1;const lm=num(r.querySelector('[data-l=m]').value),lt=parseT(r.querySelector('[data-l=t]').value);r.querySelector('.pc').textContent=lm>0&&lt>0?fmtT(lt/(lm/1000)):'';if(lm>0&&lt>0){tm+=lm;ts+=lt}});
  lp.querySelector('.ltot').textContent=tm?`Total ${fmt(tm/1000,2)} km · ${fmtT(ts)} · ${fmtT(ts/(tm/1000))} /km`:''}
-m.addEventListener('input',e=>{const t=e.target;if(t.dataset.l){lapTot(t.closest('.laps'));return}if(!draft)return;
+m.addEventListener('input',e=>{const t=e.target;if(t.dataset.tm!==undefined&&!/:\d?$/.test(t.value)){const v=tmask(t.value);if(v!==t.value)t.value=v}if(t.dataset.l){lapTot(t.closest('.laps'));return}if(!draft)return;
  if(t.dataset.f){const ex=t.closest('.sets').dataset.ex;draft.sets[ex][+t.dataset.i][t.dataset.f]=t.value}
  else if(t.id==='bw')draft.bw=t.value;else if(t.id==='notes')draft.notes=t.value;else return;touch()});
 m.addEventListener('change',e=>{const t=e.target;
